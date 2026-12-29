@@ -8,138 +8,126 @@ const playlist = [
   "videos/video7.mp4"
 ];
 
-const players = [
+const videos = [
   document.getElementById("videoA"),
   document.getElementById("videoB")
 ];
 
-const statusBox = document.getElementById("status");
-
-const FADE_SECONDS = 1.2;
-
 let current = 0;
 let front = 0;
 let switching = false;
-let nextReady = false;
-let transitionStarted = false;
+let ready = false;
 
-function prepare(video, index) {
+const FADE = 0.8;
+const PLAYBACK_SPEED = 0.5;
+
+function loadVideo(player, index) {
   return new Promise((resolve, reject) => {
-    video.pause();
-    video.muted = true;
-    video.volume = 0;
-    video.src = playlist[index];
-    video.load();
+    player.pause();
+    player.muted = true;
+    player.volume = 0;
+    player.playbackRate = PLAYBACK_SPEED;
+    player.src = playlist[index];
+    player.load();
 
-    video.oncanplay = () => {
-      video.oncanplay = null;
-      video.onerror = null;
+    player.oncanplay = () => {
+      player.oncanplay = null;
+      player.onerror = null;
       resolve();
     };
 
-    video.onerror = () => {
-      reject(new Error("تعذر تحميل " + playlist[index]));
-    };
+    player.onerror = () => reject();
   });
-}
-
-async function preloadNext() {
-  const nextIndex = (current + 1) % playlist.length;
-  const back = 1 - front;
-
-  nextReady = false;
-
-  try {
-    await prepare(players[back], nextIndex);
-    nextReady = true;
-
-    if (players[front].ended) {
-      transitionToNext();
-    }
-  } catch (error) {
-    statusBox.textContent = "تعذر تحميل الفيديو التالي";
-    statusBox.classList.remove("hidden");
-  }
 }
 
 async function start() {
   try {
-    await prepare(players[0], 0);
-    await players[0].play();
+    await loadVideo(videos[0], 0);
+    await videos[0].play();
 
-    players[0].classList.add("active");
-    statusBox.classList.add("hidden");
+    videos[0].classList.add("active");
 
-    preloadNext();
-    scheduleNext();
+    prepareNext();
+    monitor();
 
   } catch (error) {
-    statusBox.textContent = "تأكد من رفع الفيديوهات السبعة";
+    console.error("Video loading error", error);
   }
 }
 
-function scheduleNext() {
-  const video = players[front];
+async function prepareNext() {
+  const next = 1 - front;
+  const nextIndex = (current + 1) % playlist.length;
 
-  video.ontimeupdate = () => {
-    const remaining = video.duration - video.currentTime;
+  ready = false;
+
+  try {
+    await loadVideo(videos[next], nextIndex);
+    videos[next].playbackRate = PLAYBACK_SPEED;
+    ready = true;
+  } catch (error) {
+    console.error("Next video error", error);
+  }
+}
+
+function monitor() {
+  const active = videos[front];
+
+  active.ontimeupdate = () => {
+    if (switching || !ready) return;
+
+    const remaining = active.duration - active.currentTime;
 
     if (
-      !switching &&
-      nextReady &&
       Number.isFinite(remaining) &&
-      remaining <= FADE_SECONDS
+      remaining <= FADE
     ) {
-      transitionToNext();
+      changeVideo();
     }
   };
 
-  video.onended = () => {
-    if (!switching && nextReady) {
-      transitionToNext();
+  active.onended = () => {
+    if (!switching && ready) {
+      changeVideo();
     }
   };
 }
 
-async function transitionToNext() {
-  if (switching || !nextReady) return;
+async function changeVideo() {
+  if (switching || !ready) return;
 
   switching = true;
-  transitionStarted = true;
 
-  const back = 1 - front;
-  const nextVideo = players[back];
-  const oldVideo = players[front];
+  const next = 1 - front;
+  const old = front;
 
   try {
-    nextVideo.currentTime = 0;
-    await nextVideo.play();
+    videos[next].currentTime = 0;
+    videos[next].playbackRate = PLAYBACK_SPEED;
 
-    nextVideo.classList.add("active");
-    oldVideo.classList.remove("active");
+    await videos[next].play();
 
-    const oldFront = front;
+    videos[next].classList.add("active");
 
-    front = back;
+    front = next;
     current = (current + 1) % playlist.length;
+    ready = false;
 
     setTimeout(() => {
-      oldVideo.pause();
-      oldVideo.removeAttribute("src");
-      oldVideo.load();
+      videos[old].classList.remove("active");
+      videos[old].pause();
+      videos[old].removeAttribute("src");
+      videos[old].load();
 
       switching = false;
-      transitionStarted = false;
+      prepareNext();
+      monitor();
 
-      preloadNext();
-      scheduleNext();
-
-    }, FADE_SECONDS * 1000 + 200);
+    }, FADE * 1000 + 150);
 
   } catch (error) {
     switching = false;
-    statusBox.textContent = "تعذر تشغيل الفيديو التالي";
-    statusBox.classList.remove("hidden");
+    console.error("Playback error", error);
   }
 }
 
