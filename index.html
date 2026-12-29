@@ -1,17 +1,16 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ar">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Quran Live</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main class="stage" aria-label="Video player">
-    <video id="videoA" playsinline muted preload="auto"></video>
-    <video id="videoB" playsinline muted preload="auto"></video>
-    <div id="status" class="status">جاري تجهيز الفيديوهات…</div>
-    <button id="soundButton" class="sound" type="button">تشغيل الصوت</button>
+  <main class="stage">
+    <video id="videoA" playsinline muted autoplay></video>
+    <video id="videoB" playsinline muted></video>
+    <div id="status">جاري تجهيز الفيديوهات...</div>
   </main>
   <script src="script.js"></script>
 </body>
