@@ -8,13 +8,31 @@ html, body {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: #000;
+  background: black;
 }
 
-#player {
+video {
+  position: fixed;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: contain;
-  display: block;
-  background: #000;
+  opacity: 0;
+  background: black;
+  transition: opacity 0.15s linear;
+}
+
+video.active {
+  opacity: 1;
+}
+
+#status {
+  position: fixed;
+  bottom: 15px;
+  left: 0;
+  width: 100%;
+  color: white;
+  text-align: center;
+  font-size: 14px;
+  z-index: 5;
 }
