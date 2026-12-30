@@ -7,36 +7,92 @@ const videos = [
   "videos/video6.mp4"
 ];
 
-const SPEED = 0.8;
+const SPEED = 0.3;
 
-const player = document.getElementById("player");
+const players = [
+  document.getElementById("videoA"),
+  document.getElementById("videoB")
+];
+
+const status = document.getElementById("status");
+
+let active = 0;
 let current = 0;
+let nextReadyPromise = null;
+let switching = false;
 
-player.muted = true;
-player.volume = 0;
-player.playbackRate = SPEED;
-
-function playVideo(index) {
-  current = index;
-  player.src = videos[current];
+async function prepare(player, index) {
+  player.pause();
   player.muted = true;
+  player.volume = 0;
+  player.playbackRate = SPEED;
+  player.preload = "auto";
+  player.src = videos[index];
   player.load();
 
-  player.oncanplay = () => {
-    player.playbackRate = SPEED;
-    player.play().catch(() => {});
-  };
+  if (player.readyState >= 3) return;
+
+  await new Promise((resolve, reject) => {
+    player.addEventListener("canplay", resolve, { once: true });
+    player.addEventListener("error", reject, { once: true });
+  });
+
+  player.playbackRate = SPEED;
 }
 
-player.addEventListener("ended", () => {
-  const next = (current + 1) % videos.length;
-  playVideo(next);
-});
+async function start() {
+  try {
+    await prepare(players[0], 0);
+    await players[0].play();
 
-player.addEventListener("ratechange", () => {
-  if (player.playbackRate !== SPEED) {
-    player.playbackRate = SPEED;
+    nextReadyPromise = prepare(players[1], 1)
+      .catch(error => {
+        status.textContent = "تعذر تحميل الفيديو التالي";
+        throw error;
+      });
+
+    status.textContent = "";
+  } catch (error) {
+    status.textContent = "تأكد من أسماء الفيديوهات ومجلد videos";
   }
+}
+
+async function nextVideo() {
+  if (switching) return;
+  switching = true;
+
+  const oldPlayer = players[active];
+  const nextPlayer = players[1 - active];
+
+  try {
+    await nextReadyPromise;
+
+    nextPlayer.muted = true;
+    nextPlayer.playbackRate = SPEED;
+    await nextPlayer.play();
+
+    nextPlayer.classList.add("active");
+    oldPlayer.classList.remove("active");
+
+    active = 1 - active;
+    current = (current + 1) % videos.length;
+
+    const following = (current + 1) % videos.length;
+
+    await new Promise(resolve => setTimeout(resolve, 180));
+
+    oldPlayer.pause();
+
+    nextReadyPromise = prepare(oldPlayer, following);
+  } catch (error) {
+    status.textContent = "عم نحاول نجهز الفيديو التالي...";
+  } finally {
+    switching = false;
+  }
+}
+
+players.forEach(player => {
+  player.addEventListener("ended", nextVideo);
 });
 
-playVideo(0);
+start();
