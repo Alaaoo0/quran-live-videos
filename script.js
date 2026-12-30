@@ -7,7 +7,7 @@ const videos = [
   "videos/video6.mp4"
 ];
 
-const SPEED = 0.3;
+const SPEED = 0.8;
 
 const player = document.getElementById("player");
 let current = 0;
