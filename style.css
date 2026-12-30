@@ -37,20 +37,20 @@ video.active {
   opacity: 1;
 }
 
-#status {
+.status {
   position: absolute;
+  z-index: 10;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
   color: white;
-  background: #0009;
+  background: rgba(0, 0, 0, 0.65);
   padding: 12px 18px;
   border-radius: 10px;
   font-family: Arial, sans-serif;
   text-align: center;
-  z-index: 10;
 }
 
-#status.hidden {
-  display: none;
+.status.hidden {
+  display: none !important;
 }
