@@ -7,11 +7,20 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+
   <main class="stage">
-    <video id="videoA" playsinline muted autoplay></video>
-    <video id="videoB" playsinline muted></video>
-    <div id="status">جاري تجهيز الفيديوهات...</div>
+
+    <video id="videoA" playsinline muted autoplay preload="auto"></video>
+
+    <video id="videoB" playsinline muted preload="auto"></video>
+
+    <div id="status" class="status">
+      جاري تجهيز الفيديوهات...
+    </div>
+
   </main>
+
   <script src="script.js"></script>
+
 </body>
 </html>
