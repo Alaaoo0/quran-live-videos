@@ -8,6 +8,7 @@ const videos = [
 ];
 
 const SPEED = 0.6;
+const SWITCH_EARLY = 0.25;
 
 const players = [
   document.getElementById("videoA"),
@@ -41,6 +42,7 @@ function prepare(player, index) {
 
 async function start() {
   await prepare(players[0], 0);
+
   players[0].classList.add("active");
   await players[0].play();
 
@@ -63,7 +65,7 @@ async function switchVideo() {
 
     await newPlayer.play();
 
-    // تبديل مباشر بدون اختفاء أو تلاشي
+    // تبديل مباشر بعد بدء الفيديو الجديد
     newPlayer.classList.add("active");
     oldPlayer.classList.remove("active");
 
@@ -76,14 +78,27 @@ async function switchVideo() {
     nextReady = prepare(oldPlayer, nextIndex);
 
   } catch (error) {
-    console.error("Video error:", error);
+    console.error("Switch error:", error);
   } finally {
     switching = false;
   }
 }
 
+// نبدأ التبديل قبل نهاية الفيديو
 players.forEach(player => {
-  player.addEventListener("ended", switchVideo);
+  player.addEventListener("timeupdate", () => {
+    if (
+      player !== players[active] ||
+      switching ||
+      !Number.isFinite(player.duration)
+    ) return;
+
+    const remaining = player.duration - player.currentTime;
+
+    if (remaining <= SWITCH_EARLY) {
+      switchVideo();
+    }
+  });
 });
 
 start().catch(console.error);
