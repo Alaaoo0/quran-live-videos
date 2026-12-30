@@ -1,6 +1,6 @@
 const VIDEO_FILE = "videos/video.mp4";
 
-const SPEED = 0.5;
+const SPEED = 0.3;
 const FADE_TIME = 1.2;
 
 const videos = [
