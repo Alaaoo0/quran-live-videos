@@ -8,7 +8,6 @@ const videos = [
 ];
 
 const SPEED = 0.6;
-const SWITCH_EARLY = 0.25;
 
 const players = [
   document.getElementById("videoA"),
@@ -24,9 +23,12 @@ function prepare(player, index) {
   return new Promise((resolve, reject) => {
     player.pause();
     player.classList.remove("active");
+
     player.muted = true;
     player.volume = 0;
     player.playbackRate = SPEED;
+    player.preload = "auto";
+
     player.src = videos[index];
     player.load();
 
@@ -35,70 +37,83 @@ function prepare(player, index) {
       return;
     }
 
-    player.addEventListener("canplay", resolve, { once: true });
-    player.addEventListener("error", reject, { once: true });
+    player.addEventListener("canplay", resolve, {
+      once: true
+    });
+
+    player.addEventListener("error", reject, {
+      once: true
+    });
   });
 }
 
 async function start() {
-  await prepare(players[0], 0);
+  try {
+    await prepare(players[0], 0);
 
-  players[0].classList.add("active");
-  await players[0].play();
+    players[0].classList.add("active");
 
-  nextReady = prepare(players[1], 1);
+    await players[0].play();
+
+    // تجهيز الفيديو الثاني مسبقاً
+    nextReady = prepare(players[1], 1);
+
+  } catch (error) {
+    console.error("Start error:", error);
+  }
 }
 
 async function switchVideo() {
   if (switching) return;
+
   switching = true;
 
   const oldPlayer = players[active];
   const newPlayer = players[1 - active];
 
   try {
+    // انتظار تجهيز الفيديو التالي
     await nextReady;
 
     newPlayer.currentTime = 0;
-    newPlayer.playbackRate = SPEED;
     newPlayer.muted = true;
+    newPlayer.volume = 0;
+    newPlayer.playbackRate = SPEED;
 
     await newPlayer.play();
 
-    // تبديل مباشر بعد بدء الفيديو الجديد
+    // تبديل مباشر بدون اختفاء تدريجي
     newPlayer.classList.add("active");
     oldPlayer.classList.remove("active");
 
     active = 1 - active;
+
+    // الانتقال للفيديو التالي بالترتيب
     current = (current + 1) % videos.length;
+
+    // تجهيز الفيديو الذي بعده
+    const nextIndex = (current + 1) % videos.length;
 
     oldPlayer.pause();
 
-    const nextIndex = (current + 1) % videos.length;
     nextReady = prepare(oldPlayer, nextIndex);
 
   } catch (error) {
     console.error("Switch error:", error);
+
   } finally {
     switching = false;
   }
 }
 
-// نبدأ التبديل قبل نهاية الفيديو
+// الانتقال فقط عند انتهاء الفيديو بالكامل
 players.forEach(player => {
-  player.addEventListener("timeupdate", () => {
-    if (
-      player !== players[active] ||
-      switching ||
-      !Number.isFinite(player.duration)
-    ) return;
-
-    const remaining = player.duration - player.currentTime;
-
-    if (remaining <= SWITCH_EARLY) {
+  player.addEventListener("ended", () => {
+    if (player === players[active]) {
       switchVideo();
     }
   });
 });
 
-start().catch(console.error);
+// تشغيل أول فيديو
+start();
