@@ -2,12 +2,17 @@
 <html lang="ar">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Quran Live</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <video id="player" autoplay muted playsinline></video>
+
+  <video id="videoA" class="active" muted playsinline preload="auto"></video>
+  <video id="videoB" muted playsinline preload="auto"></video>
+
+  <div id="status"></div>
+
   <script src="script.js"></script>
 </body>
 </html>
